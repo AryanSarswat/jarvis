@@ -1,0 +1,177 @@
+services:
+  # ── Backend Services ──────────────────────────────────────
+
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: services/gateway/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DOCKER_ENV=1
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./backend/config.yaml:/app/config.yaml:ro
+      - ./backend/config:/app/config:ro
+    networks:
+      - jarvis-net
+    depends_on:
+      auth:
+        condition: service_healthy
+      perception:
+        condition: service_healthy
+      brain:
+        condition: service_healthy
+      output_composer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  auth:
+    build:
+      context: ./backend
+      dockerfile: services/auth/Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - DOCKER_ENV=1
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./backend/config.yaml:/app/config.yaml:ro
+      - ./backend/config:/app/config:ro
+    networks:
+      - jarvis-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  perception:
+    build:
+      context: ./backend
+      dockerfile: services/perception/Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      - DOCKER_ENV=1
+      - CONFIG_PATH=/app/config.yaml
+      - WHISPER_MODEL=${WHISPER_MODEL:-base.en}
+      - PIPER_VOICE=${PIPER_VOICE:-en_US-lessac-medium}
+    volumes:
+      - ./backend/config.yaml:/app/config.yaml:ro
+      - ./backend/config:/app/config:ro
+      - perception-models:/app/models
+    networks:
+      - jarvis-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  brain:
+    build:
+      context: ./backend
+      dockerfile: services/brain/Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - DOCKER_ENV=1
+      - CONFIG_PATH=/app/config.yaml
+      - LLM_BASE_URL=${LLM_BASE_URL}
+      - LLM_API_KEY=${LLM_API_KEY:-lm-studio}
+      - LLM_MODEL=${LLM_MODEL:-default}
+    volumes:
+      - ./backend/config.yaml:/app/config.yaml:ro
+      - ./backend/config:/app/config:ro
+    networks:
+      - jarvis-net
+    depends_on:
+      agents:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  agents:
+    build:
+      context: ./backend
+      dockerfile: services/agents/Dockerfile
+    ports:
+      - "8004:8004"
+    environment:
+      - DOCKER_ENV=1
+      - CONFIG_PATH=/app/config.yaml
+      - LLM_BASE_URL=${LLM_BASE_URL}
+      - LLM_API_KEY=${LLM_API_KEY:-lm-studio}
+      - LLM_MODEL=${LLM_MODEL:-default}
+      - OPENWEATHERMAP_API_KEY=${OPENWEATHERMAP_API_KEY:-}
+      - NEWSAPI_KEY=${NEWSAPI_KEY:-}
+      - TAVILY_API_KEY=${TAVILY_API_KEY:-}
+      - NUTRITIONIX_APP_ID=${NUTRITIONIX_APP_ID:-}
+      - NUTRITIONIX_API_KEY=${NUTRITIONIX_API_KEY:-}
+    volumes:
+      - ./backend/config.yaml:/app/config.yaml:ro
+      - ./backend/config:/app/config:ro
+    networks:
+      - jarvis-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  output_composer:
+    build:
+      context: ./backend
+      dockerfile: services/output_composer/Dockerfile
+    ports:
+      - "8005:8005"
+    environment:
+      - DOCKER_ENV=1
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./backend/config.yaml:/app/config.yaml:ro
+      - ./backend/config:/app/config:ro
+    networks:
+      - jarvis-net
+    depends_on:
+      perception:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8005/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ── Frontend ──────────────────────────────────────────────
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    networks:
+      - jarvis-net
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+networks:
+  jarvis-net:
+    driver: bridge
+
+volumes:
+  perception-models:

@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/debugpanel.tsx","./src/components/interactionpanel.tsx","./src/components/jarvisorb.tsx","./src/components/spikedsphere.tsx","./src/components/tracestepcard.tsx","./src/lib/audioanalyser.ts"],"version":"5.9.3"}

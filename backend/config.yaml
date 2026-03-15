@@ -1,0 +1,157 @@
+services:
+  gateway:
+    port: 8000
+    timeout: 60
+  auth:
+    port: 8001
+  perception:
+    port: 8002
+    whisper_model: "base.en"
+    piper_voice: "en_US-lessac-medium"
+  brain:
+    port: 8003
+    max_react_iterations: 5
+    agent_timeout: 30
+  agents:
+    port: 8004
+  output_composer:
+    port: 8005
+
+personality:
+  default: jarvis
+  directory: config/personalities
+  tts_params:
+    jarvis:
+      voice: "en_US-lessac-medium"
+      speed: 1.0
+      pitch: 1.0
+
+agents:
+  common_tools:
+    - get_current_time
+    - get_user_profile
+  registry:
+    web_search:
+      skill: config/skills/web_search.md
+      tools: [search_web, scrape_url]
+      implemented: true
+    weather:
+      skill: config/skills/weather.md
+      tools: [get_current_weather, get_forecast]
+      implemented: true
+    news:
+      skill: config/skills/news.md
+      tools: [get_headlines, search_news]
+      implemented: true
+    finance:
+      skill: config/skills/finance.md
+      tools: [get_stock_price, get_portfolio_summary]
+      implemented: true
+    events:
+      skill: config/skills/events.md
+      tools: [search_events, get_event_details]
+      implemented: false
+    traffic:
+      skill: config/skills/traffic.md
+      tools: [get_traffic, get_route]
+      implemented: false
+    geolocation:
+      skill: config/skills/geolocation.md
+      tools: [get_location, lookup_address]
+      implemented: false
+    email:
+      skill: config/skills/email.md
+      tools: [read_emails, send_email, list_emails]
+      implemented: false
+    calendar:
+      skill: config/skills/calendar.md
+      tools: [get_events, create_event, check_availability]
+      implemented: true
+    tasks:
+      skill: config/skills/tasks.md
+      tools: [create_task, list_tasks, complete_task]
+      implemented: true
+    reminders:
+      skill: config/skills/reminders.md
+      tools: [set_reminder, list_reminders, cancel_reminder]
+      implemented: true
+    phone_call:
+      skill: config/skills/phone_call.md
+      tools: [make_call, get_call_history]
+      implemented: false
+    calorie_tracker:
+      skill: config/skills/calorie_tracker.md
+      tools: [log_food, get_daily_summary, search_food]
+      implemented: true
+    gym_logger:
+      skill: config/skills/gym_logger.md
+      tools: [log_exercise, get_workout_summary]
+      implemented: false
+    vitals:
+      skill: config/skills/vitals.md
+      tools: [log_vital, get_vitals_summary]
+      implemented: false
+    lighting:
+      skill: config/skills/lighting.md
+      tools: [set_lights, get_light_status]
+      implemented: false
+    tv_control:
+      skill: config/skills/tv_control.md
+      tools: [tv_command, get_tv_status]
+      implemented: false
+    media_spotify:
+      skill: config/skills/media_spotify.md
+      tools: [play_music, control_playback, search_music]
+      implemented: false
+    ir_device:
+      skill: config/skills/ir_device.md
+      tools: [send_ir_command, list_ir_devices]
+      implemented: false
+    presence:
+      skill: config/skills/presence.md
+      tools: [get_presence, get_occupancy]
+      implemented: false
+    file_ops:
+      skill: config/skills/file_ops.md
+      tools: [read_file, write_file, list_directory, search_files]
+      implemented: true
+    process_monitor:
+      skill: config/skills/process_monitor.md
+      tools: [list_processes, get_system_info]
+      implemented: true
+    ssh:
+      skill: config/skills/ssh.md
+      tools: [ssh_exec, ssh_transfer]
+      implemented: false
+    settings:
+      skill: config/skills/settings.md
+      tools: [get_setting, update_setting]
+      implemented: true
+    app_control:
+      skill: config/skills/app_control.md
+      tools: [open_app, close_app, list_running_apps]
+      implemented: true
+    code_execution:
+      skill: config/skills/code_execution.md
+      tools: [run_python_code]
+      implemented: true
+    image_analysis:
+      skill: config/skills/image_analysis.md
+      tools: [analyze_image, extract_text]
+      implemented: false
+    face_recognition:
+      skill: config/skills/face_recognition.md
+      tools: [identify_face, detect_faces]
+      implemented: false
+    video_processing:
+      skill: config/skills/video_processing.md
+      tools: [process_video, extract_frames]
+      implemented: false
+    obsidian_knowledge:
+      skill: config/skills/obsidian_knowledge.md
+      tools: [read_note, write_note, search_notes, list_notes]
+      implemented: true
+    user_profile:
+      skill: config/skills/user_profile.md
+      tools: [get_profile, update_profile, get_preferences]
+      implemented: true

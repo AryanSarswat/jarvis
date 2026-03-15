@@ -1,0 +1,32 @@
+Available skills (agents):
+- web_search: Search the web for information
+- weather: Current weather and forecasts
+- news: News headlines and search
+- finance: Stock prices and portfolio data
+- events: Local events discovery
+- traffic: Traffic conditions and routes
+- geolocation: Location-based information
+- email: Email management
+- calendar: Schedule and appointments
+- tasks: To-do list management
+- reminders: Time-based reminders
+- phone_call: Phone call management
+- calorie_tracker: Food and nutrition tracking
+- gym_logger: Workout logging
+- vitals: Health vitals tracking
+- lighting: Smart lighting control
+- tv_control: Television control
+- media_spotify: Music playback control
+- ir_device: IR device control
+- presence: Presence detection
+- file_ops: File system operations
+- process_monitor: System process monitoring
+- ssh: Remote server management
+- settings: JARVIS settings management
+- app_control: Application control
+- code_execution: Python code execution
+- image_analysis: Image analysis
+- face_recognition: Face recognition
+- video_processing: Video processing
+- obsidian_knowledge: Obsidian note management
+- user_profile: User profile management
