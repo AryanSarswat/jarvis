@@ -1,23 +1,25 @@
 """Tests for brain.prompts."""
 
 import pytest
-from brain.prompts import COMPOSE_PROMPT, ORCHESTRATOR_EVAL_PROMPT, PLANNER_SYSTEM_PROMPT, SKILL_LIST, _load
+from brain.prompts import PLANNER_SYSTEM_PROMPT, RAG_SYSTEM_PROMPT, RENDERER_PROMPT, VERIFIER_PROMPT, _load
 
 
 class TestPromptConstants:
-    def test_skill_list_non_empty(self):
-        assert len(SKILL_LIST) > 0
+    def test_rag_non_empty(self):
+        assert len(RAG_SYSTEM_PROMPT) > 0
+        assert "agent_catalog" in RAG_SYSTEM_PROMPT or "tool_catalog" in RAG_SYSTEM_PROMPT
 
-    def test_planner_contains_skills(self):
+    def test_planner_non_empty(self):
         assert len(PLANNER_SYSTEM_PROMPT) > 0
-        # Planner prompt is formatted with skill_list
-        assert "skill" in PLANNER_SYSTEM_PROMPT.lower() or len(PLANNER_SYSTEM_PROMPT) > 100
+        assert "selected_tools" in PLANNER_SYSTEM_PROMPT or "DAG" in PLANNER_SYSTEM_PROMPT
 
-    def test_orchestrator_non_empty(self):
-        assert len(ORCHESTRATOR_EVAL_PROMPT) > 0
+    def test_verifier_non_empty(self):
+        assert len(VERIFIER_PROMPT) > 0
+        assert "satisfied" in VERIFIER_PROMPT
 
-    def test_compose_non_empty(self):
-        assert len(COMPOSE_PROMPT) > 0
+    def test_renderer_non_empty(self):
+        assert len(RENDERER_PROMPT) > 0
+        assert "JARVIS" in RENDERER_PROMPT
 
 
 class TestLoad:

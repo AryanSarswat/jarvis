@@ -69,25 +69,10 @@ class BrainInput(BaseModel):
     source: Source = Field(default_factory=Source)
 
 
-class TaskItem(BaseModel):
-    id: str
-    skill: str
-    action: str
-    depends_on: list[str] = Field(default_factory=list)
-    priority: int = 1
-
-
-class ConditionalTask(BaseModel):
-    condition: str
-    task: TaskItem
-
-
-class TaskPlan(BaseModel):
-    user_intent_summary: str
-    tasks: list[TaskItem] = Field(default_factory=list)
-    conditional_tasks: list[ConditionalTask] = Field(default_factory=list)
-    requires_user_response: bool = False
-    raw_response: Optional[str] = None
+class StatusUpdate(BaseModel):
+    step: str  # "rag" | "planning" | "executing" | "verifying" | "rendering"
+    message: str
+    audio_b64: Optional[str] = None
 
 
 class AgentTask(BaseModel):
@@ -101,6 +86,46 @@ class AgentResult(BaseModel):
     task_id: str
     skill: str
     status: str  # success | error | not_implemented
+    data: dict = Field(default_factory=dict)
+    error: Optional[str] = None
+
+
+# DAG-based pipeline models
+class RAGSelection(BaseModel):
+    tools: list[str] = Field(default_factory=list)
+    agents: list[str] = Field(default_factory=list)
+    reasoning: str = ""
+
+
+class DAGNode(BaseModel):
+    id: str
+    type: str  # "tool_call" | "subagent"
+    skill: str
+    intent: str
+    tools: list[str] = Field(default_factory=list)
+    depends_on: list[str] = Field(default_factory=list)
+    task_instructions: str = ""
+
+
+class ExecutionDAG(BaseModel):
+    user_intent_summary: str
+    nodes: list[DAGNode] = Field(default_factory=list)
+    raw_response: Optional[str] = None
+
+
+class VerificationResult(BaseModel):
+    satisfied: bool
+    reasoning: str
+    failure_analysis: Optional[str] = None
+    new_plan: Optional[ExecutionDAG] = None
+    needs_clarification: bool = False
+    clarification_question: Optional[str] = None
+
+
+class NodeResult(BaseModel):
+    node_id: str
+    skill: str
+    status: str  # "success" | "error" | "not_implemented"
     data: dict = Field(default_factory=dict)
     error: Optional[str] = None
 
@@ -174,9 +199,11 @@ if __name__ == "__main__":
     auth = AuthResult(authenticated=True, auth_level="owner", user_id="aryan", session_token="demo-token")
     print("AuthResult:", auth)
 
-    task = TaskItem(id="t1", skill="weather", action="Get current weather in NYC")
-    plan = TaskPlan(user_intent_summary="Check weather", tasks=[task])
-    print("TaskPlan:", plan.model_dump_json(indent=2))
+    dag = ExecutionDAG(
+        user_intent_summary="Check weather",
+        nodes=[DAGNode(id="n1", type="tool_call", skill="weather", intent="Get weather in NYC")],
+    )
+    print("ExecutionDAG:", dag.model_dump_json(indent=2))
 
     trace = TraceStep(
         name="demo",

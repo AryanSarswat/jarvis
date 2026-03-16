@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Mic, MicOff, Send, Keyboard, AudioLines } from 'lucide-react'
+import { Mic, MicOff, Send, Keyboard, AudioLines, Volume2, VolumeX } from 'lucide-react'
 import type { JarvisState, ConversationEntry } from '../types'
 import JarvisOrb from './JarvisOrb'
 
@@ -8,6 +8,9 @@ interface Props {
   conversation: ConversationEntry[]
   selectedId: string | null
   latestResponse: string
+  statusMessage: string
+  verbosity: boolean
+  onToggleVerbosity: () => void
   onSendText: (text: string) => void
   onStartRecording: () => void
   onStopRecording: () => void
@@ -29,6 +32,9 @@ export default function InteractionPanel({
   conversation,
   selectedId,
   latestResponse,
+  statusMessage,
+  verbosity,
+  onToggleVerbosity,
   onSendText,
   onStartRecording,
   onStopRecording,
@@ -74,7 +80,7 @@ export default function InteractionPanel({
 
       {/* Status */}
       <div className={`status-text ${status.active ? 'active' : ''}`}>
-        {status.text}
+        {statusMessage || status.text}
       </div>
 
       {/* Latest response */}
@@ -110,6 +116,14 @@ export default function InteractionPanel({
           title={isRecording ? 'Stop recording' : 'Start recording'}
         >
           {isRecording ? <MicOff size={16} /> : <Mic size={16} />}
+        </button>
+        <button
+          className={`btn-icon ${verbosity ? 'verbosity-on' : ''}`}
+          onClick={onToggleVerbosity}
+          disabled={busy}
+          title={verbosity ? 'Verbose mode: ON — narrates each step' : 'Verbose mode: OFF — final result only'}
+        >
+          {verbosity ? <Volume2 size={16} /> : <VolumeX size={16} />}
         </button>
       </div>
 

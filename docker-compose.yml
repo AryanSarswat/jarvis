@@ -10,6 +10,9 @@ services:
     environment:
       - DOCKER_ENV=1
       - CONFIG_PATH=/app/config.yaml
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-jarvis}
     volumes:
       - ./backend/config.yaml:/app/config.yaml:ro
       - ./backend/config:/app/config:ro
@@ -88,33 +91,12 @@ services:
       - LLM_BASE_URL=${LLM_BASE_URL}
       - LLM_API_KEY=${LLM_API_KEY:-lm-studio}
       - LLM_MODEL=${LLM_MODEL:-default}
-    volumes:
-      - ./backend/config.yaml:/app/config.yaml:ro
-      - ./backend/config:/app/config:ro
-    networks:
-      - jarvis-net
-    depends_on:
-      agents:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-
-  agents:
-    build:
-      context: ./backend
-      dockerfile: services/agents/Dockerfile
-    ports:
-      - "8004:8004"
-    environment:
-      - DOCKER_ENV=1
-      - CONFIG_PATH=/app/config.yaml
-      - LLM_BASE_URL=${LLM_BASE_URL}
-      - LLM_API_KEY=${LLM_API_KEY:-lm-studio}
-      - LLM_MODEL=${LLM_MODEL:-default}
+      - LLM_MODEL_LARGE=${LLM_MODEL_LARGE:-}
+      - LLM_MODEL_MEDIUM=${LLM_MODEL_MEDIUM:-}
+      - LLM_MODEL_SMALL=${LLM_MODEL_SMALL:-}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-jarvis}
       - OPENWEATHERMAP_API_KEY=${OPENWEATHERMAP_API_KEY:-}
       - NEWSAPI_KEY=${NEWSAPI_KEY:-}
       - TAVILY_API_KEY=${TAVILY_API_KEY:-}
@@ -126,7 +108,7 @@ services:
     networks:
       - jarvis-net
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
       interval: 10s
       timeout: 5s
       retries: 3

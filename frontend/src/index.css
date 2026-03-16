@@ -280,6 +280,12 @@ body {
   50% { box-shadow: 0 0 0 6px rgba(251, 113, 133, 0); }
 }
 
+.btn-icon.verbosity-on {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(0, 229, 255, 0.1);
+}
+
 .btn-send {
   background: linear-gradient(135deg, rgba(0, 229, 255, 0.15), rgba(0, 229, 255, 0.05));
   border-color: rgba(0, 229, 255, 0.2);

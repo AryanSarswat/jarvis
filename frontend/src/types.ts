@@ -38,3 +38,9 @@ export interface ConversationEntry {
   trace: PipelineTrace | null
   timestamp: Date
 }
+
+export interface StatusUpdate {
+  step: string
+  message: string
+  audio_b64: string | null
+}

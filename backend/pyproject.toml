@@ -19,6 +19,7 @@ dependencies = [
     "yfinance>=0.2",
     "psutil>=5.9",
     "aiosqlite>=0.20",
+    "langsmith>=0.3",
 ]
 
 [project.optional-dependencies]
@@ -46,6 +47,5 @@ pythonpath = [
     "services/auth",
     "services/perception",
     "services/brain",
-    "services/agents",
     "services/output_composer",
 ]

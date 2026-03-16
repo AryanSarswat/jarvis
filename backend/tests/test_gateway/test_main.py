@@ -46,11 +46,23 @@ class TestProcessFull:
         mock_pipeline.assert_called_once()
 
 
-class TestWebSocket:
-    async def test_ws_not_implemented(self):
-        from starlette.testclient import TestClient
+class TestVerboseText:
+    async def test_process_text_verbose_uses_stream(self):
+        """When verbosity=true, the endpoint returns SSE (text/event-stream)."""
+        with patch("gateway.main.run_pipeline_stream") as mock_stream:
 
-        client = TestClient(app)
-        with client.websocket_connect("/ws/stream") as ws:
-            data = ws.receive_json()
-            assert "not yet implemented" in data["status"]
+            async def fake_stream(env):
+                result = '{"request_id":"v1","text":"ok","audio_b64":null,"error":null,"trace":null}'
+                yield f"event: result\ndata: {result}\n\n"
+
+            mock_stream.return_value = fake_stream(None)
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                resp = await client.post("/process/text", json={"text": "hello", "verbosity": True})
+            assert resp.headers["content-type"].startswith("text/event-stream")
+
+    async def test_process_text_non_verbose_uses_json(self, mock_pipeline):
+        """When verbosity=false (default), the endpoint returns JSON as before."""
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.post("/process/text", json={"text": "hello", "verbosity": False})
+        assert resp.status_code == 200
+        assert resp.json()["text"] == "Hello!"

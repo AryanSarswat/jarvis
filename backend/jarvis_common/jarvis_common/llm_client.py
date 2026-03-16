@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 
+from langsmith import traceable
 from openai import AsyncOpenAI
 
 _client: AsyncOpenAI | None = None
@@ -20,6 +21,7 @@ def get_client() -> AsyncOpenAI:
     return _client
 
 
+@traceable(run_type="llm", name="llm.chat")
 async def chat(
     messages: list[dict],
     model: str | None = None,
@@ -58,6 +60,7 @@ async def chat(
     return result
 
 
+@traceable(run_type="llm", name="llm.chat_json")
 async def chat_json(
     messages: list[dict],
     model: str | None = None,

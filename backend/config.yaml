@@ -10,10 +10,11 @@ services:
     piper_voice: "en_US-lessac-medium"
   brain:
     port: 8003
-    max_react_iterations: 5
-    agent_timeout: 30
-  agents:
-    port: 8004
+    max_verify_retries: 3
+    models:
+      large: null   # 9B — Planner (intent decomposition, DAG construction)
+      medium: null  # 4B — Agent tool loops, Verifier (tool-use reasoning)
+      small: null   # 0.8B — RAG selection, Renderer (classification, text gen)
   output_composer:
     port: 8005
 

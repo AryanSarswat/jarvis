@@ -17,7 +17,6 @@ health:
 	@echo "Auth:"; curl -sf http://localhost:8001/health || echo "DOWN"
 	@echo "Perception:"; curl -sf http://localhost:8002/health || echo "DOWN"
 	@echo "Brain:"; curl -sf http://localhost:8003/health || echo "DOWN"
-	@echo "Agents:"; curl -sf http://localhost:8004/health || echo "DOWN"
 	@echo "Output Composer:"; curl -sf http://localhost:8005/health || echo "DOWN"
 	@echo "Frontend:"; curl -sf http://localhost:3000 > /dev/null && echo "OK" || echo "DOWN"
 
@@ -26,5 +25,5 @@ clean:
 
 # Start frontend dev server (hot reload) + backend services
 dev:
-	docker compose up -d gateway auth perception brain agents output_composer
+	docker compose up -d gateway auth perception brain output_composer
 	cd frontend && npm run dev

@@ -18,7 +18,6 @@ for p in [
     _backend / "services" / "auth",
     _backend / "services" / "perception",
     _backend / "services" / "brain",
-    _backend / "services" / "agents",
     _backend / "services" / "output_composer",
 ]:
     sp = str(p)
@@ -36,10 +35,10 @@ from jarvis_common.models import (  # noqa: E402
     AuthResult,
     BrainInput,
     CommonRequestEnvelope,
+    DAGNode,
+    ExecutionDAG,
     Payload,
     Source,
-    TaskItem,
-    TaskPlan,
 )
 
 
@@ -68,12 +67,12 @@ def sample_agent_task():
 
 
 @pytest.fixture
-def sample_task_plan():
-    return TaskPlan(
-        user_intent_summary="Check weather",
-        tasks=[
-            TaskItem(id="t1", skill="weather", action="Get weather in NYC"),
-            TaskItem(id="t2", skill="news", action="Get news", depends_on=["t1"]),
+def sample_execution_dag():
+    return ExecutionDAG(
+        user_intent_summary="Check weather and news",
+        nodes=[
+            DAGNode(id="n1", type="tool_call", skill="weather", intent="Get weather in NYC"),
+            DAGNode(id="n2", type="subagent", skill="news", intent="Get news", depends_on=["n1"]),
         ],
     )
 
@@ -91,7 +90,6 @@ def mock_config():
             "auth": {"port": 8001},
             "perception": {"port": 8002},
             "brain": {"port": 8003},
-            "agents": {"port": 8004},
             "output_composer": {"port": 8005},
         },
         "personality": {
@@ -113,9 +111,7 @@ def mock_service_urls():
     with patch(
         "jarvis_common.config.get_service_url",
         side_effect=lambda s: (
-            f"http://localhost:{
-                8000 + ['gateway', 'auth', 'perception', 'brain', 'agents', 'output_composer'].index(s)
-            }"
+            f"http://localhost:{8000 + ['gateway', 'auth', 'perception', 'brain', 'output_composer'].index(s)}"
         ),
     ):
         yield

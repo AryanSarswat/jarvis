@@ -2,27 +2,38 @@
 
 from unittest.mock import AsyncMock, patch
 
+from jarvis_common.models import RAGSelection
+
 
 class TestPlan:
+    @patch("brain.planner.get_catalog", return_value={"agents": {}, "tools": {}})
     @patch("brain.planner.chat_json", new_callable=AsyncMock)
-    async def test_success(self, mock_chat_json):
+    async def test_success(self, mock_chat_json, mock_catalog):
         mock_chat_json.return_value = {
             "user_intent_summary": "weather check",
-            "tasks": [{"id": "t1", "skill": "weather", "action": "get weather"}],
+            "nodes": [
+                {
+                    "id": "n1",
+                    "type": "tool_call",
+                    "skill": "weather",
+                    "intent": "get weather",
+                    "tools": ["get_current_weather"],
+                }
+            ],
         }
         from brain.planner import plan
 
-        task_plan, trace = await plan("What's the weather?", "owner", "aryan")
-        assert task_plan.user_intent_summary == "weather check"
-        assert len(task_plan.tasks) == 1
-        assert trace["task_count"] == 1
-        assert "duration_ms" in trace
+        rag = RAGSelection(tools=["get_current_weather"], agents=["weather"], reasoning="weather query")
+        dag = await plan("What's the weather?", rag, "owner")
+        assert dag.user_intent_summary == "weather check"
+        assert len(dag.nodes) == 1
+        assert dag.raw_response is None
 
+    @patch("brain.planner.get_catalog", return_value={"agents": {}, "tools": {}})
     @patch("brain.planner.chat_json", new_callable=AsyncMock, side_effect=Exception("LLM down"))
-    async def test_fallback_on_error(self, mock_chat_json):
+    async def test_fallback_on_error(self, mock_chat_json, mock_catalog):
         from brain.planner import plan
 
-        task_plan, trace = await plan("test", "owner")
-        assert task_plan.raw_response is not None
-        assert trace["has_raw_response"] is True
-        assert "error" in trace
+        rag = RAGSelection(reasoning="test")
+        dag = await plan("test", rag, "owner")
+        assert dag.raw_response is not None

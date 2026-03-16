@@ -7,20 +7,22 @@ from jarvis_common.models import (
     BrainInput,
     BrainOutput,
     CommonRequestEnvelope,
-    ConditionalTask,
+    DAGNode,
     DeliverInput,
     DeliverOutput,
+    ExecutionDAG,
+    NodeResult,
     Payload,
     PerceptionResult,
     PipelineResponse,
     PipelineTrace,
+    RAGSelection,
     Source,
     STTRequest,
     STTResponse,
-    TaskItem,
-    TaskPlan,
     TraceStep,
     TTSRequest,
+    VerificationResult,
 )
 
 
@@ -111,31 +113,39 @@ class TestBrainModels:
         b = BrainInput(request_id="r1", user_text="hi", auth_level="owner")
         assert b.user_id is None
 
-    def test_task_item(self):
-        t = TaskItem(id="t1", skill="weather", action="get weather")
-        assert t.depends_on == []
-        assert t.priority == 1
 
-    def test_conditional_task(self):
-        ct = ConditionalTask(
-            condition="weather success",
-            task=TaskItem(id="t2", skill="news", action="get news"),
-        )
-        assert ct.condition == "weather success"
+class TestDAGModels:
+    def test_rag_selection_defaults(self):
+        r = RAGSelection()
+        assert r.tools == []
+        assert r.agents == []
 
-    def test_task_plan_empty(self):
-        tp = TaskPlan(user_intent_summary="test")
-        assert tp.tasks == []
-        assert tp.conditional_tasks == []
-        assert tp.requires_user_response is False
-        assert tp.raw_response is None
+    def test_dag_node(self):
+        n = DAGNode(id="n1", type="tool_call", skill="weather", intent="get weather")
+        assert n.depends_on == []
+        assert n.tools == []
 
-    def test_task_plan_with_tasks(self):
-        tp = TaskPlan(
+    def test_execution_dag_empty(self):
+        d = ExecutionDAG(user_intent_summary="test")
+        assert d.nodes == []
+        assert d.raw_response is None
+
+    def test_execution_dag_with_nodes(self):
+        d = ExecutionDAG(
             user_intent_summary="test",
-            tasks=[TaskItem(id="t1", skill="s", action="a")],
+            nodes=[DAGNode(id="n1", type="tool_call", skill="s", intent="i")],
         )
-        assert len(tp.tasks) == 1
+        assert len(d.nodes) == 1
+
+    def test_node_result(self):
+        nr = NodeResult(node_id="n1", skill="weather", status="success")
+        assert nr.data == {}
+        assert nr.error is None
+
+    def test_verification_result(self):
+        vr = VerificationResult(satisfied=True, reasoning="all good")
+        assert vr.new_plan is None
+        assert vr.needs_clarification is False
 
 
 class TestAgentModels:

@@ -1,88 +1,60 @@
-"""Tests for brain.orchestrator."""
+"""Tests for brain.orchestrator (DAG scheduler)."""
 
 from unittest.mock import AsyncMock, patch
 
-import pytest
-from brain.orchestrator import _evaluate_conditionals, orchestrate
-from jarvis_common.models import AgentResult, BrainInput, TaskItem, TaskPlan
+from brain.orchestrator import execute_dag
+from jarvis_common.models import DAGNode, ExecutionDAG, NodeResult
 
 
-@pytest.fixture
-def brain_input():
-    return BrainInput(request_id="r1", user_text="test", auth_level="owner")
+class TestExecuteDAG:
+    async def test_empty_dag(self):
+        dag = ExecutionDAG(user_intent_summary="test", nodes=[])
+        results = await execute_dag(dag)
+        assert results == {}
 
-
-class TestOrchestrate:
-    async def test_raw_response_bypass(self, brain_input):
-        plan = TaskPlan(user_intent_summary="chat", raw_response="Hello!", tasks=[])
-        text, steps = await orchestrate(plan, brain_input)
-        assert text == "Hello!"
-        assert steps == []
-
-    @patch("brain.orchestrator._compose", new_callable=AsyncMock, return_value="Done!")
-    @patch("brain.orchestrator.execute_tasks", new_callable=AsyncMock)
-    async def test_single_task(self, mock_exec, mock_compose, brain_input):
-        mock_exec.return_value = [
-            AgentResult(task_id="t1", skill="weather", status="success", data={"temp": 72}),
-        ]
-        plan = TaskPlan(
+    @patch("brain.orchestrator.execute_node", new_callable=AsyncMock)
+    async def test_single_node(self, mock_exec):
+        mock_exec.return_value = NodeResult(node_id="n1", skill="weather", status="success", data={"temp": 72})
+        dag = ExecutionDAG(
             user_intent_summary="weather",
-            tasks=[TaskItem(id="t1", skill="weather", action="get weather")],
+            nodes=[DAGNode(id="n1", type="tool_call", skill="weather", intent="get weather")],
         )
-        text, steps = await orchestrate(plan, brain_input)
-        assert text == "Done!"
-        mock_exec.assert_called_once()
+        results = await execute_dag(dag)
+        assert "n1" in results
+        assert results["n1"].status == "success"
 
-
-class TestEvaluateConditionals:
-    def test_returns_ready_tasks(self):
-        from jarvis_common.models import ConditionalTask
-
-        completed = {
-            "t1": AgentResult(task_id="t1", skill="weather", status="success"),
-        }
-        plan = TaskPlan(
-            user_intent_summary="test",
-            conditional_tasks=[
-                ConditionalTask(
-                    condition="weather done",
-                    task=TaskItem(id="t2", skill="news", action="get news", depends_on=["t1"]),
-                ),
+    @patch("brain.orchestrator.execute_node", new_callable=AsyncMock)
+    async def test_parallel_nodes(self, mock_exec):
+        mock_exec.side_effect = [
+            NodeResult(node_id="n1", skill="weather", status="success", data={"temp": 72}),
+            NodeResult(node_id="n2", skill="news", status="success", data={"headlines": []}),
+        ]
+        dag = ExecutionDAG(
+            user_intent_summary="weather and news",
+            nodes=[
+                DAGNode(id="n1", type="tool_call", skill="weather", intent="get weather"),
+                DAGNode(id="n2", type="tool_call", skill="news", intent="get news"),
             ],
         )
-        ready = _evaluate_conditionals(plan, completed)
-        assert len(ready) == 1
-        assert ready[0].id == "t2"
+        results = await execute_dag(dag)
+        assert len(results) == 2
+        # Both dispatched in parallel (same batch)
+        assert mock_exec.call_count == 2
 
-    def test_returns_empty_when_deps_not_met(self):
-        from jarvis_common.models import ConditionalTask
-
-        plan = TaskPlan(
-            user_intent_summary="test",
-            conditional_tasks=[
-                ConditionalTask(
-                    condition="weather done",
-                    task=TaskItem(id="t2", skill="news", action="get news", depends_on=["t1"]),
-                ),
+    @patch("brain.orchestrator.execute_node", new_callable=AsyncMock)
+    async def test_sequential_nodes(self, mock_exec):
+        mock_exec.side_effect = [
+            NodeResult(node_id="n1", skill="weather", status="success", data={"temp": 72}),
+            NodeResult(node_id="n2", skill="news", status="success", data={"headlines": []}),
+        ]
+        dag = ExecutionDAG(
+            user_intent_summary="weather then news",
+            nodes=[
+                DAGNode(id="n1", type="tool_call", skill="weather", intent="get weather"),
+                DAGNode(id="n2", type="tool_call", skill="news", intent="get news", depends_on=["n1"]),
             ],
         )
-        ready = _evaluate_conditionals(plan, {})
-        assert ready == []
-
-    def test_returns_empty_when_dep_failed(self):
-        from jarvis_common.models import ConditionalTask
-
-        completed = {
-            "t1": AgentResult(task_id="t1", skill="weather", status="error", error="fail"),
-        }
-        plan = TaskPlan(
-            user_intent_summary="test",
-            conditional_tasks=[
-                ConditionalTask(
-                    condition="weather done",
-                    task=TaskItem(id="t2", skill="news", action="get news", depends_on=["t1"]),
-                ),
-            ],
-        )
-        ready = _evaluate_conditionals(plan, completed)
-        assert ready == []
+        results = await execute_dag(dag)
+        assert len(results) == 2
+        # n2 ran after n1 (two separate batches)
+        assert mock_exec.call_count == 2

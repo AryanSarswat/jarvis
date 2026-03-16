@@ -1,70 +1,58 @@
-"""Intent classification and task decomposition via LLM."""
+"""DAG-based planner — produces an ExecutionDAG from user text + RAG selection."""
 
 from __future__ import annotations
 
 import json
 import logging
-import time
-from datetime import datetime, timezone
 
 from jarvis_common.llm_client import chat_json
-from jarvis_common.models import TaskPlan
+from jarvis_common.models import ExecutionDAG, RAGSelection
+from langsmith import traceable
 
+from brain.model_router import get_model
 from brain.prompts import PLANNER_SYSTEM_PROMPT
+from brain.registry import get_catalog
 
 logger = logging.getLogger("brain.planner")
 
 
-def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+@traceable(run_type="chain", name="brain.planner")
+async def plan(user_text: str, rag: RAGSelection, auth_level: str) -> ExecutionDAG:
+    """Produce an ExecutionDAG for the user query using RAG-selected tools/agents."""
+    catalog = get_catalog()
 
+    # Build filtered lists from RAG selection
+    selected_tools = []
+    for tool_name in rag.tools:
+        if tool_name in catalog["tools"]:
+            selected_tools.append(f"- {tool_name}: {catalog['tools'][tool_name]['description']}")
+    selected_tools_str = "\n".join(selected_tools) if selected_tools else "None selected"
 
-async def plan(user_text: str, auth_level: str, user_id: str | None = None) -> tuple[TaskPlan, dict]:
-    """Analyze user text and produce a (TaskPlan, trace_info) tuple."""
-    t0 = time.monotonic()
+    selected_agents = []
+    for agent_name in rag.agents:
+        if agent_name in catalog["agents"]:
+            info = catalog["agents"][agent_name]
+            tool_names = [t["name"] for t in info["tools"]]
+            selected_agents.append(f"- {agent_name}: tools={tool_names}, implemented={info['implemented']}")
+    selected_agents_str = "\n".join(selected_agents) if selected_agents else "None selected"
+
+    prompt = PLANNER_SYSTEM_PROMPT.format(
+        selected_tools=selected_tools_str,
+        selected_agents=selected_agents_str,
+    )
 
     messages = [
-        {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": user_text},
     ]
 
     try:
-        result = await chat_json(messages, temperature=0.3)
+        result = await chat_json(messages, model=get_model("large"), temperature=0.3)
         logger.info(f"Planner output: {json.dumps(result)[:200]}")
-        task_plan = TaskPlan(**result)
-        duration_ms = round((time.monotonic() - t0) * 1000, 2)
-        trace_info = {
-            "intent": task_plan.user_intent_summary,
-            "task_count": len(task_plan.tasks),
-            "has_raw_response": task_plan.raw_response is not None,
-            "duration_ms": duration_ms,
-        }
-        return task_plan, trace_info
+        return ExecutionDAG(**result)
     except Exception as e:
         logger.error(f"Planner failed: {e}")
-        duration_ms = round((time.monotonic() - t0) * 1000, 2)
-        task_plan = TaskPlan(
+        return ExecutionDAG(
             user_intent_summary=user_text,
             raw_response="I'm having a bit of trouble processing that. Could you rephrase?",
         )
-        trace_info = {
-            "intent": user_text,
-            "task_count": 0,
-            "has_raw_response": True,
-            "error": str(e),
-            "duration_ms": duration_ms,
-        }
-        return task_plan, trace_info
-
-
-if __name__ == "__main__":
-    import asyncio
-
-    async def demo():
-        task_plan, trace = await plan("What's the weather in New York?", "owner", "aryan")
-        print(f"Intent: {task_plan.user_intent_summary}")
-        print(f"Tasks: {len(task_plan.tasks)}")
-        print(f"Raw response: {task_plan.raw_response}")
-        print(f"Trace: {trace}")
-
-    asyncio.run(demo())
